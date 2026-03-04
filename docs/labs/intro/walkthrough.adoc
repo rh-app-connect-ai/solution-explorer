@@ -1,0 +1,516 @@
+:walkthrough: Lab Introduction
+:user-password: openshift
+:namespace: {user-username}-devspaces
+
+// URLs
+:codeready-url: http://devspaces.{openshift-app-host}/
+
+//:url-docserver: https://docserver-webapp.{openshift-app-host}
+//:url-docserver: http://0.0.0.0:8080
+
+
+//:docserver-status: pass:a[<img hidden="true" src="invalid-image.jpg" onerror=" \
+//        fetch('{url-docserver}/status') \
+//        .then(response => response.text()) \
+//        .then(data => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:lime;display:inline-block&quot;></div>') \
+//        .catch(error => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:red;display:inline-block&quot;></div>') \
+//      ">]
+
+
+:experimental:
+
+// WORKS
+:style-kbd: kbd { \
+  color: black; \
+  background-color: lightgrey; \
+  border: 1px solid black; \
+  box-shadow: 0px 1px black; \
+  font-size: .85em; \
+  line-height: .85em; \
+  display: inline-block; \
+  font-weight: 600; \
+  letter-spacing: .05em; \
+  padding: 3px 5px; \
+  white-space: nowrap; \
+  border-radius:5px; \
+} \
+
+:style-summary: summary {cursor: pointer; list-style: none;}
+:style-triangle: .triangle {margin-right: .5em;} summary:hover .sumtext {text-decoration: underline;}
+:style-details:  .triangle::before {content: "▶";} details[open] .triangle::before {content: "▼";}
+:style-open-close: {style-summary}{style-triangle}{style-details} 
+
+:style-preview: pre {background-color: #272822; color: white; padding: 5px 15px; font-size: 15px}
+:style-indent: .indent2 {padding-left: 2rem;}
+:style-all: pass:a[<style>{style-kbd}{style-preview}{style-indent}{style-open-close}</style>]
+
+:url-docserver: https://docserver-webapp.{openshift-app-host}
+//:url-docserver: http://0.0.0.0:8080
+
+:docserver-status: pass:a[<img hidden="true" src="invalid-image.jpg" onerror=" \
+        fetch('{url-docserver}/status') \
+        .then(response => response.text()) \
+        .then(data => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:lime;display:inline-block&quot;></div><p>&nbsp;</p>') \
+        .catch(error => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:red;display:inline-block&quot;></div><p>&nbsp;</p>') \
+      ">]
+
+:freplace: pass:[function replaceTokens(templateString, values) { \
+    const valueArray = values.split(',').map(val => val.trim()); \
+    let result = templateString; \
+    let replaceIndex = 0; \
+    while (result.includes('REPLACE') && replaceIndex < valueArray.length) { \
+        result = result.replace('REPLACE', valueArray[replaceIndex]); \
+        replaceIndex++; \
+    } \
+    return result; \
+}]
+
+:fdocserver: pass:a[function docserver(target,template,params) { \
+    {freplace} \
+    fetch('{url-docserver}/roomid?user='+params) \
+        .then(response => response.text()) \
+        .then(data => {target.firstChild.data=replaceTokens(text, data);}) \
+        .catch(error => room = 'Error fetching data: ' + error.message); \
+}]
+
+:fcopy: pass:a[function copy(el) { \
+  el.previousElementSibling.select(); \
+  text = el.previousElementSibling.textContent; \
+  console.log(text); \
+  navigator.clipboard.writeText(text) \
+        .then(response => console.log('Text with carriage return copied to clipboard!')) \
+        .catch(err => console.error('Failed to copy: ', err)); \
+}]
+
+:copy-open: pass:a[ \
+<div style="border: 1px solid #f0f0f0; border-bottom-color: #8a8d90; display: flex; align-items: flex-start;"> \
+  <textarea readonly style="field-sizing: content;border: none; background-color: #f0f0f0; width: 100%; resize: none; font-size:14px; font-family: monospace;padding: 5px 15px" rows="1">]
+
+:copy-close: pass:a[</textarea> \
+  <button class="mytooltip" onclick="{fcopy} copy(this);" style="border: none; background-color: white; padding: 5px 15px; border-bottom: 1px solid transparent; transition: border-bottom-color 0.2s;"> \
+    <svg fill="currentColor" height="1em" width="1em" viewBox="0 0 448 512" aria-hidden="true" role="img" style="vertical-align: -0.125em;"> \
+      <path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"></path> \
+    </svg> \
+    <span class="mytooltiptext">Copy to clipboard</span> \
+  </button> \
+  <style> \
+.mytooltip{position:relative;display:inline-block;border-bottom:1px dotted black}.mytooltip .mytooltiptext{visibility:hidden;width:120px;background-color:#555;color:#fff;text-align:center;border-radius:6px;padding:5px 0;position:absolute;z-index:1;bottom:125%;left:50%;margin-left:-60px;opacity:0;transition:opacity 0.3s}.mytooltip .mytooltiptext::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border-width:5px;border-style:solid;border-color:#555 transparent transparent transparent}.mytooltip:hover .mytooltiptext{visibility:visible;opacity:1} \
+  </style> \
+</div> \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  let txtarea = this.parentElement.querySelector('textarea'); \
+  txtarea.value = txtarea.value.slice(0, -1); \
+  this.remove(); \
+  txtarea.style.height = 'auto'; \
+  txtarea.style.height = (txtarea.scrollHeight) + 'px'; \
+}"> \
+]
+
+
+:snippet: pass:a[ \
+<div style="border: 1px solid #f0f0f0; border-bottom-color: #8a8d90; display: flex; align-items: flex-start;"> \
+</div> \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  {freplace} \
+  let block = this.closest('.openblock'); \
+  let div = this.closest('.paragraph'); \
+  let source = div.nextElementSibling; \
+  let pre = source.querySelector('pre'); \
+  let text = pre.textContent; \
+  let lineCount = text.split('\n').length; \
+  let tokens = this.nextSibling; \
+  console.log('tokens: [' +tokens.data.trim()+']'); \
+  console.log('before text: [' +text+']'); \
+  text = replaceTokens(text, tokens.data.trim()); \
+  pre.textContent = text; \
+  console.log('after text: [' +text+']'); \
+  console.log(block); \
+  block.parentElement.insertBefore(pre,block); \
+  block.remove(); \
+}"> \
+]
+
+
+
+
+
+
+
+ifdef::env-github[]
+endif::[]
+
+
+
+[id='lab-intro']
+= Lab Introduction
+
+Start from here to familiarise yourself with the goals of this workshop and the scenario it is based on.
+
+
+[type=walkthroughResource,serviceName=openshift]
+.Doc System
+****
+[subs=attributes]
+++++
+<div style="padding-left: 20px">{docserver-status}<div>
+++++
+****
+
+{empty} +
+
+
+[time=1]
+[id="workshop-overview"]
+== Workshop overview
+
+This is a quick overview of the workshop goals and what to expect from the lab exercises as you make progress by completing the tasks.
+
+{empty} +
+
+=== Workshop goals
+
+The list below summarises, among others, the main goals the workshop sets for you:
+
+* *Get started with Camel* + 
+Understand the basics of Camel and take your first steps. +
+{empty} +
+
+* *Be the Camel developer* + 
+Experience first hand powerful _Camel_ tooling that accelerates the development process, and how the _Camel DSL_ (Domain Specific Language) helps you defining processing flows. +
+{empty} +
+
+* *Understand different levels of control* + 
+Familiarise yourself with simple/medium/advanced integrations use cases and how _Camel_ helps to accelerate their delivery. +
+{empty} +
+
+* *Evolve an architecture towards maturity* +
+Understand the justification behind certain design/architecture principles. Experience hands-on how evolving a platform in the right direction delivers a future proof architecture. +
+{empty} +
+
+* *Play with an exciting collaboration use case* + 
+Get to know the architecture of a collaboration platform, an increasingly needed capability, strategic for any industry/organisation, to connect internally and externally with colleagues and customers. +
+{empty} +
+
+=== Workshop progression
+
+Apache Camel has evolved significantly, with cleaner constructs and a vastly improved developer experience. This delivers two key benefits: simpler usage and long-term maintainability (a big win for seasoned developers), while enabling newcomers to quickly explore its versatility and power.
+
+The workshop takes you on a journey. It starts with simple data flows to show how easy it is and then, step by step, introduces constructs for more complex scenarios.
+
+As you move forward in the workshop, you'll see the solution grow and how to adopt best-practice architectures. Each new case needs more control, an area where experienced *Camel* developers shine.
+
+Every lab step you finish adds real value to the platform being built. The further you go, the more powerful features you uncover. But it all starts with the clean simplicity of no-code building blocks that let anyone set up data flows from A to B.
+
+{empty} +
+
+image::images/new/workshop-progress-value.png[align="center", width=60%]
+
+
+[time=1]
+[id="tech-overview"]
+== Technologies overview
+
+If you're unfamilar with Apache Camel, in a nutshell, it is an integration framework to define data flows connecting sources to destinations, applying _EIPs_ (enterprise integration patterns) as transformational processes between the two ends.
+
+The image below illustrates typical integration flows connecting sources to detinations:
+
+image::images/new/camel-nutshell.jpg[align="center", width=60%]
+
+{empty} +
+
+=== Building blocks in Camel
+
+_Apache Camel_ is unique in how you construct data flows and how you extend it by creating customized building blocks.
+
+To help you get familiarized with the different constructs you can use in Camel, the figure below shows a simplified view of how they relate to each other.
+
+image::images/new/camel-abstraction-levels.jpg[align="center", width=60%]
+
+- A pipe is made out of Kamelets
+- A Kamelet is the encapsulation of a Camel route
+- A Camel route is made out of steps
+- A step is tipically a Camel component (but also includes the use of EIPs or calls to other routes or Kamelets).
+
+{empty} +
+
+The workshop will center its attention around those most commonly used: *_Camel routes_* and *_Kamelets_*.
+
+{empty} +
+
+=== Full technology stack
+
+Below is the stack of technologies you will interact with along the workshop. Combined, they unlock the potential for agile, scalable integration solutions, enabling seamless orchestration of containerized workflows, resilient data persistence across pipelines, and rapid deployment of event-driven microservices to modernize hybrid cloud architectures with minimal complexity.
+
+* **Red Hat Application Foundations**: A set of components engineered to help build, deploy, and operate applications. Among others, it includes the products below you will use in the workshop:
+
+** **Red Hat build of Apache Camel**: A versatile toolkit for streamlined application integration that simplifies and standardizes the practices of connecting diverse systems that runs in both Quarkus and Spring Boot runtimes.
+
+** **Red Hat streams for Apache Kafka**: Based on the Apache Kafka project, streams for Apache Kafka offers a distributed backbone that allows microservices and other applications to share data with extremely high throughput and extremely low latency.
++
+{blank}
+
+* **Red Hat Dev Spaces**: A collaborative Kubernetes-native development solution that delivers OpenShift workspaces and in-browser IDE for rapid cloud application development.
+
+* **Red Hat OpenShift**: A unified application development platform that lets you build, modernize, and deploy applications at scale on your choice of hybrid cloud infrastructure.
+
+* **Red Hat OpenShift Data Foundation**: Persistent software-defined storage and essential data services integrated with and optimized for Red Hat OpenShift.
+
+{empty} +
+
+
+[time=1]
+[id="scenario-intro"]
+== Scenario introduction
+
+As the internet evolves and technologies and trends emerge, so does the way people and organisations connect. Not only is digitalization transforming and automating processes, but also social changes and events are making an impact that is shaping how we interact.
+
+Email and SMSs started to replace direct phone conversations, and soon instant messaging platforms gained popularity over them. Today we have a big landscape of messaging platforms and often we feel divided on which one to use to communicate with family and friends.
+
+On the professional side, organisations mandate one common communication platform for all associates, but often, more than one survives, splitting work discussions between them.
+
+It becomes even more inconvenient when a sales department, for example, needs to communicate with customers. Telephone / email are old fashioned channels that are no longer effective. Sales agents try to stay in close contact with their customers via instant messaging platforms, and of course, each customer uses a different one.
+
+image::images/new/scenario-problem.png[align="center", width=40%]
+
+In the picture above, the _Service Agent_ needs to manage multiple and diverse platform accounts in order to stay in contact with different customers.
+
+The workshop proposes to build a platform that addresses this problem. It would integrate all platforms as one, and plug in additional services associated with those interactions. Additionally, the platform would provide new collaboration possibilities and new capabilities to help complying with government regulations, like data privacy and security.
+
+The picture below illustrates a system that integrates all platforms and allows communication exchanges between different members from unrelated entities
+
+image::images/new/scenario-message-hub.png[align="center", width=40%]
+
+Under such solution, The _Service Agent_ would be abstracted from all external platforms and would simply be another member of the unified platform. 
+
+{empty} +
+
+
+[time=2]
+[id='dev-environment']
+== Development environment
+{style-all}
+
+The following instructions introduce you to your development environment, and the cluster where you'll deploy your applications throughout this workshop.
+
+=== Overview
+
+Built on the open Eclipse Che project, Red Hat OpenShift Dev Spaces uses Kubernetes and containers to provide any member of the development or IT team with a consistent, secure, and zero-configuration development environment. The experience is as fast and familiar as an integrated development environment on your laptop.
+
+image::images/new/devspaces-ide-developer.jpg[align="center", width=70%]
+
+OpenShift Dev Spaces is included with your OpenShift subscription and is available in the Operator Hub. It provides development teams a faster and more reliable foundation on which to work, and it gives operations centralized control and peace of mind.
+
+
+[type=taskResource]
+.Red Hat OpenShift Dev Spaces
+****
+* link:{codeready-url}[Console, window="_blank", , id="resources-codeready-url"]
+****
+[type=taskResource]
+.Red Hat OpenShift Developer Console
+****
+* link:{openshift-host}/topology/ns/{namespace}[Topology View, window="_blank"]
+****
+[type=taskResource]
+.Credentials
+****
+* *username:* `{user-username}`
+//* *password:* `{user-password}`
+****
+
+// :sectnums:
+{empty} +
+
+
+=== Tools and components overview
+
+If you haven't recently used _Apache Camel_ or any of the other tools before, it's important you read below all the pieces that are at play, and understand they are conceived to converge into providing a unified development experience.
+
+Below you have a brief introduction to the set of tools and components you're about to use and to help you all along the workshop:
+
+NOTE: It's a long list, but don't worry, the workshop will present them one at a time and guide you on every step of the way.
+
+- *Dev Spaces / VS Code*: the IDE you'll be using to create the _Camel_ processes.
+- *Apache Camel*: the integration framework you'll use packed with Enterprise Integration Patterns and Components (connectors).
+- *Kaoto*: visual editor for _Apache Camel_ to create your _Camel_ routes and processes in VS Code.
+- *Camel JBang*: _Camel_ CLI (command line interface) designed to boost prototyping and accelerate your work to create, test and deploy your applications.
+- *Quarkus*: The runtime used by _Camel_ to deploy your integration processes on _OpenShift_
+- *OpenShift*: _Kubernetes_ environment where you will deploy your _Camel_ project.
+- *OpenShift client*: OpenShift's CLI (command line interface) to help users manage projects in the environment.
+
+{empty} +
+
+=== Java-Lite
+
+One big highlight of the exercises you're about to embark on is that although _Apache Camel_ is _Java_ based, there will be little need in using _Java_, nor having to define or manage dependencies. Those concerns are kept hidden to allow the developer become more productive by focussing on the business case at hand.
+
+NOTE: It goes without saying that at any moment in time _Java_ code can be injected within your _Apache Camel_ processes to incorporate the custom handling you need. _Apache Camel_ excels in this respect thanks to its open framework architecture and extensibility. The workshop will show you a great example of that.
+
+{empty} +
+
+
+=== Accessing a Development Environment
+
+The development environment you use throughout the workshop is a web-hosted IDE known as link:https://developers.redhat.com/products/codeready-workspaces/overview[Red Hat OpenShift Dev Spaces, window="_blank"].
+
+{empty} +
+
+=== Login to OpenShift Dev Spaces
+
+To access your development environment:
+
+. Click this link:{codeready-url}[Console, window="_blank"] link. +
+(Also accessible from the *Resources* panel on the right, under *Red Hat OpenShift Dev Spaces*).
++
+{empty} +
+
+. You'll be first prompted to choose _OpenShift_ to log in. +
+Click the button `Log in with OpenShift`:
++
+image:images/new/devspaces-login-with-ocp.png[align="left", width=30%]
++
+{empty} +
+
+. Then, log in using your username (`{user-username}`) and your lab password.
++
+image:images/new/devspaces-login.jpg[align="left", width=50%]
++
+{empty} +
++
+. Next, authorise access, click `Allow selected permissions`
++
+image::images/new/devspaces-dashboard-auth.png[align="left", width=40%]
++
+{empty} +
++
+Once you are logged in, you'll see the _Dev Spaces_ dashboard. This lists available workspaces.
++
+image::images/new/devspaces-dashboard.png[Dev Spaces Dashboard, role="integr8ly-img-responsive"]
+
+{empty} +
+
+=== Accessing your Dev Spaces Workspace
+
+This workshop provides a single, pre-configured workspace with plugins, source code, and even container images that have various Command-Line Interface (CLI) tools installed.
+
+. Click the *Open* link for the workspace named `camel-lab`.
++
+image::images/new/devspaces-dashboard-open.png[Open Dev Spaces Workspace, role="integr8ly-img-responsive"]
++
+{blank}
++
+This will start an instance of the workspace. Please wait a few moments while it downloads the required container images and configuration setup.
++
+{empty} +
+
+. When the IDE appears:
++
+.. Ensure you click `Yes, I trust the authors` when the following message shows on your screen:
++
+image::images/new/devspaces-trust-authors.png[Trust Workshop Project, role="integr8ly-img-responsive", align="left", width=40%]
++
+{empty} +
++
+.. Also, ensure you click `Trust Publisher & Install`
++
+image::images/new/devspaces-trust-redhat.png[Trust Publisher Red Hat, role="integr8ly-img-responsive", align="left", width=40%]
++
+{empty} +
+
+
+. Close the `Get Started...` tab by clicking the pass:[<span style="background-color: black; color: white;">&nbsp;&nbsp;x&nbsp;&nbsp;</span>]. +
+The Explorer shows you the *workshop* folder where you will be working.
++
+image::images/new/devspaces-get-started.png[Dev Spaces Get Started screen, role="integr8ly-img-responsive"]
++
+NOTE: This IDE is based on _Microsoft VS Code_. It will look familiar if you have already used it.
++
+You might get extra tabs opening, close them all:
++
+image::images/new/close-tabs.jpg[width=30%]
++
+{empty} +
+
+
+=== Open a terminal
+
+From _Dev Spaces_, open a terminal following the steps illustrated below:
+
+image::images/new/toggle-terminal.png[width=40%]
+
+{empty} +
+
+=== Copy/Paste commands
+
+You'll use command actions all along the lab. +
+When the lab's instructions present a command to execute, perform the steps described below, as illustrated:
+
+image::images/new/copypaste.png[width=60%]
+
+{blank}
+
+. Click the button _Copy to clipboard_
+. Paste the command in the terminal:
+- on Linux: kbd:[Ctrl+Shift+v]
+- on Mac: kbd:[⌘+v]
++
+. Try it with:
++
+--
+{copy-open}
+echo "this is a multiline \
+copy/paste test"
+{copy-close}
+--
++
+[NOTE]
+====
+You'll be asked to share the clipboard and next to confirm the action.
+
+Click `Allow` -> image:images/new/devspaces-share-clipboard.png[width=20%] -> next, tick `[✓] Do not ask me again` -> `Paste` ->  
+image:images/new/devspaces-paste-confirm.png[width=30%] 
+====
++
+--
+WARNING: It's been reported that these key-combos not always work. Your machine may not respond to the above descriptions. Please try other key or mouse click alternatives, for example, right-click, or middle-click.
+--
+
+. If the paste action fails and you see _Dev Spaces_ showing the following notification:
++
+image::images/new/clipboard-notification.png[width=30%]
++
+{blank}
++
+Find in your web browser's settings where to enable clipboard permissions. The image below shows how to enable them using _Chrome_:
++
+image::images/new/clipboard-settings.png[width=100%]
+
+{empty} +
+
+
+=== Tips for a better learning
+
+If you have a wide or multi-monitor setup, it is mostly recommended to organise your browser tabs with the _Dev Spaces_ view next to your lab instructions side by side, as per the image below:
+
+image::images/new/better-learning.png[width=80%, align=center]
+
+{empty} +
+
+You're now all set and ready to start your ride.
+
+{empty} +
+
+
+
+
+
+[type=verification]
+Did your terminal show and your copy/paste action worked?
+
+[type=verificationFail]
+Make sure you follow the commands above. Try again.
+
+[type=verificationSuccess]
+You are now ready to start working !
+
+

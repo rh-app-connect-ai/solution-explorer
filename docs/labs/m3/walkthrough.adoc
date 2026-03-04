@@ -1,0 +1,568 @@
+:walkthrough: Storage
+:user-password: openshift
+:namespace: {user-username}-devspaces
+
+:url-codeready: http://devspaces.{openshift-app-host}/
+:url-devconsole: {openshift-host}/topology/ns/{namespace}
+:url-rocketchat: https://rocketchat-rocketchat.{openshift-app-host}
+:url-filestash: https://filestash-filestash.{openshift-app-host}
+
+:url-docserver: https://docserver-webapp.{openshift-app-host}
+//:url-docserver: https://docserver-webapp.apps.cluster-bhnnw.dynamic.redhatworkshops.io/
+
+:experimental:
+
+// WORKS
+:style-kbd: kbd { \
+  color: black; \
+  background-color: lightgrey; \
+  border: 1px solid black; \
+  box-shadow: 0px 1px black; \
+  font-size: .85em; \
+  line-height: .85em; \
+  display: inline-block; \
+  font-weight: 600; \
+  letter-spacing: .05em; \
+  padding: 3px 5px; \
+  white-space: nowrap; \
+  border-radius:5px; \
+} \
+
+:cp-btn: pass:[<svg fill="currentColor" height="1em" width="1em" viewBox="0 0 448 512" aria-hidden="true" role="img" style="vertical-align: -0.125em;"> <path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"></path></svg>]
+
+:style-summary: summary {cursor: pointer; list-style: none;}
+:style-triangle: .triangle {margin-right: .5em;} summary:hover .sumtext {text-decoration: underline;}
+:style-details:  .triangle::before {content: "▶";} details[open] .triangle::before {content: "▼";}
+:style-open-close: {style-summary}{style-triangle}{style-details} 
+
+:style-preview: pre {background-color: #272822; color: white; padding: 5px 15px; font-size: 15px}
+:style-indent: .indent2 {padding-left: 2rem;}
+:style-all: pass:a[<style>{style-kbd}{style-preview}{style-indent}{style-open-close}</style>]
+
+
+:docserver-status: pass:a[<img hidden="true" src="invalid-image.jpg" onerror=" \
+        fetch('{url-docserver}/status') \
+        .then(response => response.text()) \
+        .then(data => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:lime;display:inline-block&quot;></div><p>&nbsp;</p>') \
+        .catch(error => this.parentElement.innerHTML = 'Status: <div style=&quot;width:15px;height:15px;border-radius:50%;background:red;display:inline-block&quot;></div><p>&nbsp;</p>') \
+      ">]
+
+:freplace: pass:[function replaceTokens(templateString, values) { \
+    const valueArray = values.split(',').map(val => val.trim()); \
+    let result = templateString; \
+    let replaceIndex = 0; \
+    while (result.includes('REPLACE') && replaceIndex < valueArray.length) { \
+        result = result.replace('REPLACE', valueArray[replaceIndex]); \
+        replaceIndex++; \
+    } \
+    return result; \
+}]
+
+:fdocserver: pass:a[function docserver(target,template,params) { \
+    {freplace} \
+    fetch('{url-docserver}'+params.trim()) \
+        .then(response => response.text()) \
+        .then(data => {target.firstChild.data=replaceTokens(text, data);target.style.height = (target.scrollHeight) + 'px';}) \
+        .catch(error => room = 'Error fetching data: ' + error.message); \
+}]
+
+:fcopy: pass:a[function copy(el) { \
+  el.previousElementSibling.select(); \
+  text = el.previousElementSibling.textContent; \
+  console.log(text); \
+  navigator.clipboard.writeText(text + '\n') \
+        .then(response => console.log('Text with carriage return copied to clipboard!')) \
+        .catch(err => console.error('Failed to copy: ', err)); \
+}]
+
+:copypaste: pass:a[ \
+<div style="border: 1px solid #f0f0f0; border-bottom-color: #8a8d90; display: flex; align-items: flex-start;"> \
+  <textarea readonly style="field-sizing: content;border: none; background-color: #f0f0f0; width: 100%; resize: none; font-size:14px; font-family: monospace;padding: 5px 15px" rows="1">function example() { \
+  console.log("Hello {replace-with-previous}!"); \
+  return true; \
+}</textarea> \
+  <button class="mytooltip" onclick="{fcopy} copy(this);" style="border: none; background-color: white; padding: 5px 15px; border-bottom: 1px solid transparent; transition: border-bottom-color 0.2s;"> \
+    <svg fill="currentColor" height="1em" width="1em" viewBox="0 0 448 512" aria-hidden="true" role="img" style="vertical-align: -0.125em;"> \
+      <path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"></path> \
+    </svg> \
+    <span class="mytooltiptext">Copy to clipboard</span> \
+  </button> \
+  <style> \
+.mytooltip{position:relative;display:inline-block;border-bottom:1px dotted black}.mytooltip .mytooltiptext{visibility:hidden;width:120px;background-color:#555;color:#fff;text-align:center;border-radius:6px;padding:5px 0;position:absolute;z-index:1;bottom:125%;left:50%;margin-left:-60px;opacity:0;transition:opacity 0.3s}.mytooltip .mytooltiptext::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border-width:5px;border-style:solid;border-color:#555 transparent transparent transparent}.mytooltip:hover .mytooltiptext{visibility:visible;opacity:1} \
+  </style> \
+</div> \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  {fdocserver} \
+  let txtarea = this.parentElement.querySelector('textarea'); \
+  let div = this.closest('.paragraph'); \
+  if(!div.closest('.openblock')){div = div.parentElement} \
+  let source = div.nextElementSibling; \
+  let pre = source.querySelector('pre'); \
+  let text = pre.textContent; \
+  let lineCount = text.split('\n').length; \
+  let tokens = this.nextSibling; \
+  console.log('tokens: [' +tokens.data.trim()+']'); \
+  if(tokens.data.trim()!=''){docserver(txtarea,text,tokens.data);} else {txtarea.firstChild.data=text;} \
+  source.remove(); \
+  tokens.remove(); \
+  this.remove(); \
+  txtarea.style.height = 'auto'; \
+  txtarea.style.height = (txtarea.scrollHeight) + 'px'; \
+}"> \
+]
+
+:fcopy-no-new-line: pass:a[function copy(el) { \
+  el.previousElementSibling.select(); \
+  text = el.previousElementSibling.textContent; \
+  console.log(text); \
+  navigator.clipboard.writeText(text) \
+        .then(response => console.log('Text with carriage return copied to clipboard!')) \
+        .catch(err => console.error('Failed to copy: ', err)); \
+}]
+
+:copy-open: pass:a[ \
+<div style="border: 1px solid #f0f0f0; border-bottom-color: #8a8d90; display: flex; align-items: flex-start;"> \
+  <textarea readonly style="field-sizing: content;border: none; background-color: #f0f0f0; width: 100%; resize: none; font-size:14px; font-family: monospace;padding: 5px 15px" rows="1">]
+
+:copy-close: pass:a[</textarea> \
+  <button class="mytooltip" onclick="{fcopy-no-new-line} copy(this);" style="border: none; background-color: white; padding: 5px 15px; border-bottom: 1px solid transparent; transition: border-bottom-color 0.2s;"> \
+    <svg fill="currentColor" height="1em" width="1em" viewBox="0 0 448 512" aria-hidden="true" role="img" style="vertical-align: -0.125em;"> \
+      <path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"></path> \
+    </svg> \
+    <span class="mytooltiptext">Copy to clipboard</span> \
+  </button> \
+  <style> \
+.mytooltip{position:relative;display:inline-block;border-bottom:1px dotted black}.mytooltip .mytooltiptext{visibility:hidden;width:120px;background-color:#555;color:#fff;text-align:center;border-radius:6px;padding:5px 0;position:absolute;z-index:1;bottom:125%;left:50%;margin-left:-60px;opacity:0;transition:opacity 0.3s}.mytooltip .mytooltiptext::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border-width:5px;border-style:solid;border-color:#555 transparent transparent transparent}.mytooltip:hover .mytooltiptext{visibility:visible;opacity:1} \
+  </style> \
+</div> \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  let txtarea = this.parentElement.querySelector('textarea'); \
+  txtarea.value = txtarea.value.slice(0, -1); \
+  this.remove(); \
+  txtarea.style.height = 'auto'; \
+  txtarea.style.height = (txtarea.scrollHeight) + 'px'; \
+}">]
+
+:snippet: pass:a[ \
+<div style="border: 1px solid #f0f0f0; border-bottom-color: #8a8d90; display: flex; align-items: flex-start;"> \
+</div> \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  {freplace} \
+  let block = this.closest('.openblock'); \
+  let div = this.closest('.paragraph'); \
+  let source = div.nextElementSibling; \
+  let pre = source.querySelector('pre'); \
+  let text = pre.textContent; \
+  let lineCount = text.split('\n').length; \
+  let tokens = this.nextSibling; \
+  console.log('tokens: [' +tokens.data.trim()+']'); \
+  console.log('before text: [' +text+']'); \
+  text = replaceTokens(text, tokens.data.trim()); \
+  pre.textContent = text; \
+  console.log('after text: [' +text+']'); \
+  console.log(block); \
+  block.parentElement.insertBefore(pre,block); \
+  block.remove(); \
+}"> \
+]
+
+:room: pass:a[ \
+<img hidden="true" src="invalid-image.jpg" onerror="{ \
+  let code = this.previousElementSibling; \
+  let text = code.textContent; \
+  console.log('before text: [' +text+']'); \
+  text = text.replace('user', 'room'); \
+  code.textContent = text; \
+  console.log('after text: [' +text+']'); \
+  this.remove(); \
+}"> \
+]
+
+
+ifdef::env-github[]
+endif::[]
+
+[id='lab5-storage']
+= Lab 3 - Ingest Service
+
+Use OpenShift Data Foundation to provide storage capabilities and services to the MessageHub platform.
+
+
+[type=walkthroughResource,serviceName=openshift]
+.Doc System
+****
+[subs=attributes]
+++++
+<div style="padding-left: 20px">{docserver-status}<div>
+++++
+****
+
+
+A paragraph with some lines. And an image below
+
+image::images/data-flow.png[align="center", width=60%]
+
+Another paragraph
+
+{empty} +
+
+Difficulty level: +
+--
+* *MEDIUM/ADVANCED* +
+{empty} +
+--
+
+Technical goals and milestones:
+
+* Use of _Camel DSL_ and _Java_ for more advanced use cases.
+* Coordination of multiple Camel routes
+* Use of various  EIPs (_Enterprise Integration Patterns_)
+* Use of _Camel JBang_ for fast prototyping
+* Local execution and testing
+* Resources optimisation in _OpenShift_
+* Integration with _OpenShift's_ storage layer (_OpenShift Data Foundation_)
+
+{empty} +
+
+[time=5]
+[id="daily-storage"]
+== Understand the end-to-end process
+
+
+The process to implement is not a trivial one, it requires to perform a series of well coordinated actions. To start with, the scheduler mechanism is based on _Kubernetes_ cronjobs, which can be leveraged with _Camel_ and _Quarkus_.
+
+Some more lines
+
+
+
+{empty} +
+
+=== Process overview
+
+The diagram below describes the _Camel_ process to be implemented. This integration involves multiple EIPs (_Enterprise Integration Patterns_) in combination with _Java_ code to fully deliver the expected behaviour.
+
+
+A "Check your code" evaluation at the end of the section.
+
+{empty} +
+
+=== End of section
+
+[type=verification]
+Did you understand the role of the controller running with Camel?
+
+[type=verificationSuccess]
+Get ready to implement the Camel process !
+
+[type=verificationFail]
+Review the notes above and study the sequence diagram again.
+
+
+
+[time=1]
+[id="initialise"]
+== Initialise the lab exercise
+{style-all}
+
+
+[type=taskResource]
+.Credentials
+****
+* *username:* `{user-username}`
+//* *password:* `{user-password}`
+****
+[type=taskResource]
+.Red Hat OpenShift Dev Spaces
+****
+* link:{url-codeready}[Console, window="_blank"]
+****
+[type=taskResource]
+.Red Hat OpenShift Developer Console
+****
+* link:{url-devconsole}[Topology View, window="_blank"]
+****
+
+
+
+
+
+=== Clean up your environment
+
+Before you start this lab, make sure you close in your editor all the tabs (source files) from the previous exercise.
+
+. Close tabs
++
+1) Click on the file explorer's `...` button +
+2) Ensure your `Open Editors` is ticked [√] +
+3) Click the `Close all Editors` button.
++
+{blank}
++
+image::images/new/dev-close-tabs.png[align="left", width=100%]
++
+{blank}
+
+{empty} +
+
+=== Setup your Lab folder
+
+* Next, prepare your lab by issuing the following command:
++
+--
+{copypaste}
+----
+step 16
+----
+--
+
+{empty} +
+
+
+=== Your files
+
+After initialisation, under the `lab` directory, you'll find the following source files:
+
+
+--
+[.indent2]
+📁 workshop +
+&nbsp;&nbsp;📁 lab +
+&nbsp;&nbsp;&nbsp;&nbsp;📁 archive +
+pass:[<mark style="padding-left: 2rem; background-color: white; color: grey"><b>⚙</b></mark>] application-dev.properties +
+pass:[<mark style="padding-left: 2rem; background-color: white; color: grey"><b>⚙</b></mark>] application.properties +
+pass:[<mark style="padding-left: 2rem; background-color: white; color: purple"><b><i>&nbsp;!&nbsp;&nbsp;</i></b></mark>]*archive.camel.yaml* +
+pass:[<mark style="padding-left: 2rem; background-color: white; color: red"><b>J</b></mark>] *helper.java* +
+pass:[<mark style="padding-left: 1rem; background-color: white; color: grey"><b>⚙</b></mark>] matrix.properties +
+pass:[<mark style="padding-left: 1rem; background-color: white; color: grey"><b>⚙</b></mark>] rocketchat.properties +
+--
+
+{blank}
+
+Make sure the files are visible in your file explorer in the left panel of _VSCode_. +
+Feel free to inspect the files in your editor. +
+
+{empty} +
+
+
+[time=2]
+[id="inspect-controller"]
+== Inspect the Controller implementation
+{style-all}
+
+This lab provides the Java class `helper.java` containing the _Controller_ logic and the _Aggregation_ strategy. For now let's focus on the _Controller_ functionality.
+
+MORE CONTENT
+
+
+[time=2]
+[id="inspect-aggregation-strategy"]
+== Inspect the Aggregation strategy
+
+The _Camel Aggregation EIP_ manages for you the coordination with the _Camel_ framework when aggregating data, and provides some common strategies out-of-the-box. However, data can be aggregated in many ways. Depending on your use case, you'll use one approach or another.
+
+MORE CONTENT
+
+{empty} +
+
+[time=5]
+[id="create-camel-routes"]
+== Define the Camel routes
+
+Let's recap how the _Camel_ process workflow should shape up:
+
+Append in your `archive.camel.yaml` the main _Camel_ route.
+
+Click the {cp-btn} button (Copy to clipboard), and paste the code in the text editor.
+
+--
+{copypaste}
+----
+- route:
+    id: main
+    from:
+      uri: kafka
+      parameters:
+        topic: "{{kafka.topic}}"
+        brokers: my-cluster-kafka-bootstrap:9092
+      steps:
+        - bean:
+            method: newMessage
+            ref: controller
+        - log:
+            message: "got new message: ${body}"
+----
+--
+
+[NOTE] 
+--
+In the Camel route above:
+
+* The Kafka consumer pulls messages (from your Kafka cluster).
+
+* The controller gets notified for every message that comes in.
+--
+
+{empty} +
+
+"Check your code" evalueation below
+
+{empty} +
+
+
+
+[type=verification]
+Do you see all the routes rendered in the Kaoto canvas?
+
+[type=verificationSuccess]
+Excellent !
+
+[type=verificationFail]
+Review the steps and try again.
+
+
+
+[time=5]
+[id="run-test-locally"]
+== Run and test locally
+{style-all}
+
+The technique you'll employ to simplify the development and testing cycle, will be to mock messages coming in and going out of the process: in this case _Kafka_ source events, and files created in _S3_ (storage layer).
+
+{empty} +
+
+[type=taskResource]
+.Credentials
+****
+* *username:* `{user-username}`
+//* *password:* `{user-password}`
+****
+[type=taskResource]
+.Red Hat OpenShift Dev Spaces
+****
+* link:{url-codeready}[Console, window="_blank"]
+****
+[type=taskResource]
+.Red Hat OpenShift Developer Console
+****
+* link:{url-devconsole}[Topology View, window="_blank"]
+****
+
+=== Check the configuration
+
+Before you put the wheels in motion, inspect the configuration file provided:
+
+Sample copy/paste below
+
+. First, use _Camel JBang_ to push sample events to _Kafka_. +
+The following command sends several messages to _Kafka_:
++
+--
+{copypaste}
+----
+for i in {1..3}; do \
+camel cmd send \
+--body '{"user":"tester","text":"message '$i'"}' \
+--uri kafka:dev?brokers=my-cluster-kafka-bootstrap:9092; \
+done
+----
+--
++
+{empty} +
+
+
+
+[time=2]
+[id="deploy-openshift"]
+== Deploy in OpenShift
+{style-all}
+
+
+[type=taskResource]
+.Credentials
+****
+* *username:* `{user-username}`
+//* *password:* `{user-password}`
+****
+[type=taskResource]
+.Red Hat OpenShift Dev Spaces
+****
+* link:{url-codeready}[Console, window="_blank"]
+****
+[type=taskResource]
+.Red Hat OpenShift Developer Console
+****
+* link:{url-devconsole}[Topology View, window="_blank"]
+****
+[type=taskResource]
+.Rocket.Chat
+****
+* link:{url-rocketchat}[Rocket.Chat Web Client, window="_blank"]
+****
+
+While your deployed data flows with _Matrix_ and _Rocket.Chat_ are using _Kafka_ to exchange messages, during your previous local testing you simulated messages sending them to a `dev` _Kafka_ topic. You also bypassed the action of uploading the CSV data into the storage layer (powered by _OpenShift Data Foundation_).
+
+Example COPY/PASTE below with dynamic replacements. +
+*(If DocServer is down, it will show with "function example() etc...")*
+
+IMPORTANT: Ensure you edit `application.properties` (deployment configuration).
+
+--
+{copypaste}/configuration/s3/access/secret
+[subs=attributes]
+----
+# S3 credentials
+camel.component.aws2-s3.accessKey=REPLACE
+camel.component.aws2-s3.secretKey=REPLACE
+
+# S3 bucket
+s3.bucket=room-{user-username}
+----
+--
+
+{empty} +
+
+More examples
+
+. Provide the following values:
++
+====
+* **Access Key ID**:
++
+--
+{copypaste}/configuration/s3/access/none
+----
+REPLACE
+----
+--
+
+* **Secret Access Key**:
++
+--
+{copypaste}/configuration/s3/secret/none
+----
+REPLACE
+----
+--
+
+* **Endpoint**:
++
+--
+{copypaste}
+----
+http://s3.openshift-storage.svc.cluster.local
+----
+--
++
+{blank}
+====
++
+{empty} +
+
+[type=verification]
+Did you see objects created in your S3 bucket?
+
+[type=verificationSuccess]
+Excellent !
+
+[type=verificationFail]
+Review the steps and try again.
